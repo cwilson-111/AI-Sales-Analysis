@@ -18,6 +18,8 @@ For every completed, recorded call it:
 
 It runs in the background, checking HubSpot every 5 minutes.
 
+Progress and what's next: [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## HubSpot setup
 
 1. In HubSpot: Settings → Integrations → Private Apps → Create a private app.
