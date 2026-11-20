@@ -1,4 +1,4 @@
-"""Command line: `sca setup | run [--once] | status | retry | analyze-file`."""
+"""Command line: `sca setup | run [--once] | status | retry | analyze-file | eval`."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ from pydantic import ValidationError
 
 from .analyze import build_analyzer
 from .config import ENV_FILE, Settings
+from .evals.cli import add_parser as add_eval_parser
+from .evals.cli import cmd_eval
 from .hubspot import HubSpotClient, HubSpotError
 from .pipeline import Pipeline, serve
 from .store import JobStore
@@ -176,11 +178,12 @@ def main(argv: list[str] | None = None) -> int:
     analyze = sub.add_parser("analyze-file", help="analyze a local recording (no HubSpot)")
     analyze.add_argument("path", type=Path)
     analyze.add_argument("--transcript", action="store_true", help="print the transcript too")
+    add_eval_parser(sub)
     args = parser.parse_args(argv)
 
     try:
-        if args.command == "analyze-file":
-            # The only command that needs no HubSpot token.
+        if args.command in ("analyze-file", "eval"):
+            # The commands that need no HubSpot token.
             settings = Settings(hubspot_token="unused")  # type: ignore[arg-type]
         else:
             settings = Settings()  # type: ignore[call-arg]
@@ -195,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": cmd_status,
         "retry": cmd_retry,
         "analyze-file": cmd_analyze_file,
+        "eval": cmd_eval,
     }
     try:
         return commands[args.command](settings, args)

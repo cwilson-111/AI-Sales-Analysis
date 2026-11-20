@@ -15,3 +15,8 @@ calls/
 *.wav
 *.m4a
 *.csv
+
+# Evaluation: raw model outputs (they quote the calls) and private outcome exports
+eval-results/
+eval-data/
+*.jsonl

@@ -22,7 +22,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["mypy>=1.10", "pytest>=8", "respx>=0.21", "ruff>=0.5"]
+dev = ["mypy>=1.10", "pytest>=8", "respx>=0.21", "ruff>=0.5", "sales-call-analysis[eval]"]
+# `sca eval`: metrics (numpy) and the public dataset's Parquet files.
+eval = ["huggingface_hub>=0.23", "numpy>=1.26", "pyarrow>=15"]
 
 [project.scripts]
 sca = "sales_call_analysis.cli:main"
