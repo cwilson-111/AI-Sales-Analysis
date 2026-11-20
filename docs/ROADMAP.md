@@ -51,14 +51,76 @@ the date and commit, and write down what was actually observed.
 
 ## P1: quality and trust
 
-**P1-1. Is the close likelihood any good?** ⬜
+**P1-1. Is the close likelihood any good?** 🔄 (harness and synthetic pilot 2026-11-19, d9862ab; real-outcome run not done)
 - The same enrolled-customer call scored 70 on one run and 85 on another with
   qwen2.5:7b, so the number isn't reliable yet.
 - Plan: pull calls whose deals are now closed won or lost, score them with
   qwen2.5:7b, a larger local model that fits 12 GB, and gpt-5-mini, and compare
   each against the real outcomes (how well it ranks wins above losses, and
   whether 80 means about 80%). Pick the default from the results; tune the prompt.
-- Verify: a results table in this file with the model, number of calls, and scores.
+- Done: `sca eval` (README, "Evaluation"). Runs any `ollama:`/`openai:` model
+  over calls with known outcomes, several times each, keeps every raw answer,
+  and reports AUC with a bootstrap CI, Brier, ECE with a reliability table,
+  run-to-run consistency, failures and latency next to three baselines.
+- Pilot, 2026-11-19, on the dev Mac (M2, 8 GB), public synthetic data:
+  100 phone calls (50 won / 50 lost) from
+  `DeepMostInnovations/saas-sales-conversations` (Parquet revision
+  `2c34b1b27c1a`, seed 2026), plain Whisper-style transcripts, prompt
+  `e6200e1e088d`, 3 runs per call, Ollama 0.40.15. Raw results:
+  `eval-results\saas-phone_call-plain-seed2026\` (not in git).
+
+  | Scorer | n | Runs | AUC [95% CI] | Brier [95% CI] | ECE | Failed | Retried | Latency median / p95 (s) |
+  |---|---|---|---|---|---|---|---|---|
+  | ollama:llama3.2 (3.2B Q4_K_M, `a80c4f17acd5`) | 100 | 3 | 0.73 [0.64, 0.82] | 0.218 [0.186, 0.250] | 0.129 | 0.0% | 0.0% | 13.5 / 17.5 |
+  | Baseline: always 0.50 (base rate) | 100 | - | 0.50 | 0.250 | 0.000 | — | — | — |
+  | Baseline: transcript length (words) | 100 | - | 0.59 [0.48, 0.70] | — | — | — | — | — |
+  | Baseline: keyword count | 100 | - | 0.57 [0.46, 0.67] | — | — | — | — | — |
+
+  | Model | Calls | Close SD, mean | Close max−min, mean / max | Close changed | Sentiment changed | Any answer text changed |
+  |---|---|---|---|---|---|---|
+  | ollama:llama3.2 | 100 | 0.0 | 0.0 / 0 | 0% | 0% | 1% (1 call) |
+
+  | Predicted close | 30-40 | 40-50 | 60-70 | 80-90 | 90-100 |
+  |---|---|---|---|---|---|
+  | Calls | 8 | 28 | 29 | 26 | 9 |
+  | Won | 25% | 21% | 62% | 58% | 100% |
+
+  **These outcomes are synthetic**: GPT-4 wrote each conversation and its
+  outcome together, so this AUC says whether a model picks up the signals the
+  generator wrote in, not whether it predicts real deals.
+- What it shows: llama3.2 ranks won above lost calls better than chance and
+  than the length and keyword baselines (single-run AUC is the same, 0.73),
+  but the length baseline's CI overlaps its lower end. It only ever answers
+  30, 40, 60, 80 or 90, and the numbers aren't probabilities: calls it puts
+  at 80 were won 58% of the time, at 40 only 21%. No invalid answers in 300 runs.
+- Temperature 0 is not bit-for-bit deterministic, and the cause here is
+  Ollama's prompt cache: Ollama 0.40 keeps whole prompts cached (even after a
+  different call in between), so runs 2 and 3 of a call reuse 573 of its 574
+  prompt tokens from run 1 and compute only the last one, presumably in a
+  different batch shape than run 1's full prompt, so the floating-point sums
+  differ slightly. One call of 100 got different objections/next-steps wording
+  (same scores) on runs 2-3 than on run 1. Re-running it after unloading the
+  model reproduced run 1 exactly; re-running with the cache reproduced runs
+  2-3 exactly. So each answer is reproducible given the cache state, and with
+  llama3.2 the effect is rare and small. Whether this explains the 70-vs-85
+  qwen2.5:7b call is not tested: `sca analyze-file` also re-transcribes, and
+  faster-whisper's default temperature fallback (0.0, then 0.2 … 1.0 when a
+  segment looks bad) samples, so the transcript itself can differ between runs.
+- qwen2.5:7b could not be measured on this Mac: loaded at the 8192-token
+  window the analyzer asks for it takes 5.7 GB (20% on the CPU) and the
+  machine swaps. In two timing attempts the first run took 374 s and 239 s
+  (model load included) and the next run was still unfinished after more
+  than 5 minutes each time (llama3.2: 13.5 s). Its pilot belongs on the RTX
+  5070 PC.
+- Next, on the Windows PC: (1) the same public sample with qwen2.5:7b and
+  llama3.2 (`sca eval run --n 100 --analyzer ollama:qwen2.5:7b --analyzer
+  ollama:llama3.2`) to compare models on identical calls, and a 12 GB-sized
+  model; (2) export closed won/lost deals' call transcripts to
+  `eval-data\deals.jsonl` (format in the README) and run `sca eval run --file
+  eval-data\deals.jsonl` with the same models, plus gpt-5-mini once P0-3 is
+  fixed; (3) `--format labelled` on the public sample for P1-2.
+- Verify: a results table in this file from real closed deals, with the model,
+  number of calls, and scores.
 
 **P1-2. Speaker labels** ⬜
 - Transcripts have no speakers, so the model has to guess who raised an
