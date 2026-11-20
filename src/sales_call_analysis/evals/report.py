@@ -37,6 +37,7 @@ class CallResults:
     statuses: list[str]
     seconds: list[float]
     requests: list[int | None]
+    answers: list[str]  # each valid analysis as canonical JSON
 
 
 @dataclass
@@ -72,7 +73,7 @@ def load_run(
         for row in rows:
             if row.get("type") != "result":
                 continue
-            call = calls.setdefault(row["id"], CallResults([], [], [], [], [], []))
+            call = calls.setdefault(row["id"], CallResults([], [], [], [], [], [], []))
             done.setdefault(row["id"], set()).add(int(row["repeat"]))
             call.statuses.append(row["status"])
             call.seconds.append(float(row["seconds"]))
@@ -82,6 +83,7 @@ def load_run(
                 call.close.append(int(analysis["close_likelihood"]))
                 call.interest.append(int(analysis["customer_interest"]))
                 call.sentiment.append(str(analysis["sentiment"]))
+                call.answers.append(json.dumps(analysis, sort_keys=True))
         analyzers.append(
             AnalyzerResults(
                 name=first["analyzer"],
@@ -127,6 +129,7 @@ class Consistency:
     interest_std_mean: float
     interest_range_max: float
     sentiment_changed: float
+    answer_changed: float  # any field, summary text included
 
 
 @dataclass
@@ -222,8 +225,10 @@ def build_report(
                     interest_std_mean=float(np.mean([s.std for s in interest])),
                     interest_range_max=max(s.range for s in interest),
                     sentiment_changed=float(np.mean([len(set(c.sentiment)) > 1 for c in repeated])),
+                    answer_changed=float(np.mean([len(set(c.answers)) > 1 for c in repeated])),
                 )
             )
+        # What the service would have stored: one answer per call (the first valid one).
         first = np.array([a.calls[rid].close[0] / 100 for rid in scored])
         interest_mean = np.array([np.mean(a.calls[rid].interest) for rid in scored])
         output_counter = Counter(round(v * 100) for v in p)
@@ -324,7 +329,7 @@ def _model_line(a: AnalyzerResults) -> str:
     if info.get("ollama_version"):
         bits.append(f"Ollama {info['ollama_version']}")
     bits.append(f"prompt `{a.prompt_sha256[:12]}`")
-    bits.append(f"started {a.started[:10]}")
+    bits.append(f"started {a.started[:10]} UTC")
     return ", ".join(bits)
 
 
@@ -389,15 +394,17 @@ def render_markdown(report: Report, n_boot: int = 2000) -> str:
     if report.consistency:
         lines.append(
             "| Model | Calls | Close SD, mean | Close max−min, mean / max | Calls whose close "
-            "changed | Interest SD, mean / max−min max | Calls whose sentiment changed |"
+            "changed | Interest SD, mean / max−min max | Calls whose sentiment changed | "
+            "Calls whose answer text changed |"
         )
-        lines.append("|---|---|---|---|---|---|---|")
+        lines.append("|---|---|---|---|---|---|---|---|")
         for c in report.consistency:
             lines.append(
                 f"| {c.name} | {c.n} | {_f(c.close_std_mean, 1)} | "
                 f"{_f(c.close_range_mean, 1)} / {_f(c.close_range_max, 0)} | "
                 f"{_pct(c.close_changed)} | {_f(c.interest_std_mean, 1)} / "
-                f"{_f(c.interest_range_max, 0)} | {_pct(c.sentiment_changed)} |"
+                f"{_f(c.interest_range_max, 0)} | {_pct(c.sentiment_changed)} | "
+                f"{_pct(c.answer_changed)} |"
             )
         lines.append("")
         lines.append(
@@ -421,7 +428,7 @@ def render_markdown(report: Report, n_boot: int = 2000) -> str:
         top = ", ".join(f"{score} ({count})" for score, count in d["top_scores"])
         single = _ci_text(d["auc_single_run"], d["auc_single_run_ci"], 2)
         lines.append(
-            f"Single run (first pass only) AUC {single}; "
+            f"Single run (each call's first valid answer) AUC {single}; "
             f"customer interest AUC {_ci_text(d['auc_interest'], d['auc_interest_ci'], 2)}. "
             f"Mean close likelihood {d['mean_close_won']:.0f} on won calls, "
             f"{d['mean_close_lost']:.0f} on lost. {d['distinct_scores']} distinct mean scores; "

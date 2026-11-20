@@ -95,7 +95,7 @@ def test_replay_writes_every_run_and_reports(tmp_path):
     assert model.latency_median == 1.5
     (cons,) = rep.consistency
     assert cons.close_range_mean == 10  # 5 -> 10 -> 15 above the base score
-    assert cons.sentiment_changed == 1.0
+    assert cons.sentiment_changed == 1.0 and cons.answer_changed == 1.0
     assert rep.rows[1].name.startswith("Baseline: always 0.50")
     assert rep.rows[1].auc == 0.5 and rep.rows[1].brier == 0.25
     text = report.render_markdown(rep)
