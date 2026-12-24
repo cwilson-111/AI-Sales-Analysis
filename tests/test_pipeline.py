@@ -235,3 +235,57 @@ def test_serve_keeps_going_when_hubspot_is_unreachable_at_startup(env):
     serve(pipe, 300, stop, prepare=prepare)
     assert len(attempts) == 2
     assert hub.status == {"1": "done"}
+
+
+def test_old_transcripts_are_deleted_but_pending_ones_and_analyses_are_kept(env):
+    pipe, hub, stt, llm, store, clock = env(
+        [call(1, NOW_MS), call(2, NOW_MS + 1)], transcript_days=7
+    )
+    hub.fail_on["write"] = 1  # call 1 stays pending, call 2 finishes
+    pipe.run_once()
+    hub.calls.clear()
+
+    clock.now += 7 * 86_400 - 60
+    pipe.run_once()
+    assert store.get("2").transcript == SPEECH
+
+    clock.now += 120
+    pipe.run_once()
+    assert store.get("2").transcript is None
+    assert store.get("2").analysis == ANALYSIS
+    assert store.get("1").status == "pending"
+    assert store.get("1").transcript == SPEECH
+
+
+def test_transcripts_are_kept_unless_a_limit_is_set(env):
+    pipe, hub, stt, llm, store, clock = env([call(1, NOW_MS)])
+    pipe.run_once()
+    clock.now += 1000 * 86_400
+    pipe.run_once()
+    assert store.get("1").transcript == SPEECH
+
+
+def test_transcripts_are_deleted_while_hubspot_is_down(env, monkeypatch):
+    pipe, hub, stt, llm, store, clock = env([call(1, NOW_MS)], transcript_days=7)
+    pipe.run_once()
+    clock.now += 8 * 86_400
+
+    def down(*_):
+        raise ConnectionError("HubSpot is down")
+
+    monkeypatch.setattr(hub, "search_pending_calls", down)
+    with pytest.raises(ConnectionError):
+        pipe.run_once()
+    assert store.get("1").transcript is None
+
+
+def test_deleted_transcript_is_gone_from_the_database_files(tmp_path):
+    clock = Clock()
+    store = JobStore(tmp_path / "jobs.sqlite3", clock=clock)
+    store.start("1")
+    store.save_transcript("1", "very private words " * 500, {})
+    store.finish("1", "done")
+    assert store.purge_transcripts(clock.now + 1) == 1
+    files = list(tmp_path.iterdir())
+    assert files and not any(b"very private words" in f.read_bytes() for f in files)
+    store.close()

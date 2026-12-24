@@ -133,11 +133,15 @@ the date and commit, and write down what was actually observed.
   for names, prices and product terms, and how long each takes.
 - Verify: chosen size and timings recorded here.
 
-**P1-4. Transcript retention** ⬜
+**P1-4. Transcript retention** ✅ (2026-12-24)
 - Transcripts (customer PII) stay in `jobs.sqlite3` indefinitely. Add a
   setting to delete them N days after a call is done.
 - Verify: a test that a finished job's transcript is gone after N days and a
   pending job's is kept.
+- Done: `SCA_TRANSCRIPT_DAYS`, off by default because P1-1 may want the
+  transcripts. Tests cover finished and pending calls, HubSpot being down, and
+  that the text is gone from the database files, not just hidden. The analysis,
+  whose summary can also name customers, is kept.
 
 **P1-5. CI on GitHub** ⬜
 - No CI yet. Add a workflow for ruff, mypy and pytest on Windows.

@@ -60,6 +60,7 @@ class Pipeline:
         max_recording_bytes: int = 200 << 20,
         create_note: bool = True,
         update_deals: bool = True,
+        transcript_days: int | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
         self._hubspot = hubspot
@@ -73,6 +74,7 @@ class Pipeline:
         self._max_recording_bytes = max_recording_bytes
         self._create_note = create_note
         self._update_deals = update_deals
+        self._transcript_days = transcript_days
         self._clock = clock
 
     def run_once(self, stop: threading.Event | None = None) -> RunSummary:
@@ -82,6 +84,7 @@ class Pipeline:
         paging is by timestamp (GTE the newest one seen), not by offset,
         which would skip calls as the result set shrinks.
         """
+        self._purge_transcripts()
         summary = RunSummary()
         cursor = int((self._clock() - self._lookback_days * 86400) * 1000)
         seen: set[str] = set()
@@ -97,6 +100,14 @@ class Pipeline:
                 break
             cursor = max(call.timestamp_ms for call in page.calls)
         return summary
+
+    def _purge_transcripts(self) -> None:
+        # Before HubSpot is contacted, so it happens even while HubSpot is down.
+        if self._transcript_days is None:
+            return
+        deleted = self._store.purge_transcripts(self._clock() - self._transcript_days * 86400)
+        if deleted:
+            log.info("deleted %d transcripts older than %d days", deleted, self._transcript_days)
 
     def _handle(self, call: HubSpotCall, summary: RunSummary) -> None:
         now = self._clock()

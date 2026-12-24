@@ -67,6 +67,8 @@ class JobStore:
         self._db = sqlite3.connect(str(path), isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode=WAL")
+        # Overwrite deleted text instead of leaving it in the file's free space.
+        self._db.execute("PRAGMA secure_delete=ON")
         self._db.executescript(_SCHEMA)
 
     def close(self) -> None:
@@ -154,6 +156,23 @@ class JobStore:
         """Forget a call's attempts and cached results so it starts over."""
         self._db.execute("DELETE FROM jobs WHERE call_id = ?", (call_id,))
         self._event(call_id, "reset")
+
+    def purge_transcripts(self, finished_before: float) -> int:
+        """Delete the transcripts of calls that finished before a time. Calls
+        still being worked on keep theirs, and every call keeps its analysis."""
+        rows = self._db.execute(
+            """SELECT call_id FROM jobs WHERE transcript IS NOT NULL
+               AND status IN ('done', 'skipped', 'failed') AND updated_at < ?""",
+            (finished_before,),
+        ).fetchall()
+        for row in rows:
+            # updated_at stays as it is: it says when the call finished.
+            self._db.execute("UPDATE jobs SET transcript = NULL WHERE call_id = ?", (row[0],))
+            self._event(row[0], "transcript_deleted")
+        if rows:
+            # The write-ahead log would otherwise still hold the old text.
+            self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        return len(rows)
 
     def counts(self) -> dict[str, int]:
         rows = self._db.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status")

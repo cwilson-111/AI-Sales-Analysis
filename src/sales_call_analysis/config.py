@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     # Set ai_close_likelihood on the call's deals (newest call wins).
     update_deals: bool = True
 
+    # Delete a call's transcript this many days after it finished. Unset keeps
+    # transcripts until they are deleted by hand.
+    transcript_days: int | None = Field(default=None, ge=1)
+
     data_dir: Path = Field(default_factory=_default_data_dir)
 
     @property

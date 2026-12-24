@@ -91,6 +91,7 @@ def _pipeline(settings: Settings, hubspot: HubSpotClient, store: JobStore) -> Pi
         max_recording_bytes=settings.max_recording_mb << 20,
         create_note=settings.create_note,
         update_deals=settings.update_deals,
+        transcript_days=settings.transcript_days,
     )
 
 

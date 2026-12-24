@@ -103,6 +103,7 @@ in environment variables of the same name.
 | `SCA_POLL_INTERVAL_SECONDS` | `300` | |
 | `SCA_LOOKBACK_DAYS` | `30` | |
 | `SCA_MIN_CALL_SECONDS` | `30` | |
+| `SCA_TRANSCRIPT_DAYS` | not set | delete a transcript this many days after its call finished; not set keeps them. The analysis (summary, objections) is kept either way |
 | `SCA_CREATE_NOTE` / `SCA_UPDATE_DEALS` | `true` | turn off the timeline note or the deal update |
 
 ## Data and privacy
