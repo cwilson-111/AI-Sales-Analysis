@@ -45,3 +45,14 @@ def test_two_bad_answers_fail():
     client = FakeOllama("not json", "{}")
     with pytest.raises(AnalysisError, match="twice"):
         OllamaAnalyzer("h", "m", 32768, client=client).analyze("transcript")
+
+
+def test_find_rep_returns_the_speaker_number():
+    client = FakeOllama('{"sales_rep": "Speaker 2"}')
+    assert OllamaAnalyzer("h", "m", 32768, client=client).find_rep("Speaker 1: hi") == 2
+
+
+def test_an_unusable_rep_answer_is_an_analysis_error():
+    client = FakeOllama('{"sales_rep": "both"}')
+    with pytest.raises(AnalysisError, match="who the rep is"):
+        OllamaAnalyzer("h", "m", 32768, client=client).find_rep("Speaker 1: hi")

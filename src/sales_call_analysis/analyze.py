@@ -31,6 +31,18 @@ Return JSON with:
 
 Use only what the transcript says. Do not invent names, prices or commitments."""
 
+REP_PROMPT = """This is a sales call between two people, Speaker 1 and Speaker 2.
+One is the sales rep, who offers the product, answers questions about it and
+gives prices. The other is the customer, who has the need, asks and decides.
+Which speaker is the sales rep?"""
+
+_REP_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"sales_rep": {"type": "string", "enum": ["Speaker 1", "Speaker 2"]}},
+    "required": ["sales_rep"],
+    "additionalProperties": False,
+}
+
 # Rough characters per token for English speech; used to size Ollama's context.
 _CHARS_PER_TOKEN = 4
 # Room for the system prompt and the JSON answer.
@@ -47,9 +59,20 @@ class Analyzer(Protocol):
 
     def analyze(self, transcript: str) -> CallAnalysis: ...
 
+    def find_rep(self, transcript: str) -> int:
+        """Which of `Speaker 1` and `Speaker 2` is the sales rep: 1 or 2."""
+        ...
+
 
 def _parse(raw: str) -> CallAnalysis:
     return CallAnalysis.model_validate_json(raw)
+
+
+def _parse_rep(name: str, raw: str) -> int:
+    try:
+        return {"Speaker 1": 1, "Speaker 2": 2}[json.loads(raw)["sales_rep"]]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise AnalysisError(f"{name} didn't say who the rep is: {raw[:200]!r}") from exc
 
 
 def _with_one_retry(name: str, ask: Any) -> CallAnalysis:
@@ -97,21 +120,24 @@ class OllamaAnalyzer:
         return min(size, self._max_ctx)
 
     def analyze(self, transcript: str) -> CallAnalysis:
-        num_ctx = self.context_size(transcript)
+        return _with_one_retry(
+            self.name, lambda: self._ask(SYSTEM_PROMPT, transcript, ANALYSIS_JSON_SCHEMA)
+        )
 
-        def ask() -> str:
-            response = self._client.chat(
-                model=self._model,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": f"Transcript:\n{transcript}"},
-                ],
-                format=ANALYSIS_JSON_SCHEMA,
-                options={"temperature": 0, "num_ctx": num_ctx},
-            )
-            return str(response["message"]["content"])
+    def find_rep(self, transcript: str) -> int:
+        return _parse_rep(self.name, self._ask(REP_PROMPT, transcript, _REP_SCHEMA))
 
-        return _with_one_retry(self.name, ask)
+    def _ask(self, system: str, transcript: str, schema: dict[str, Any]) -> str:
+        response = self._client.chat(
+            model=self._model,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": f"Transcript:\n{transcript}"},
+            ],
+            format=schema,
+            options={"temperature": 0, "num_ctx": self.context_size(transcript)},
+        )
+        return str(response["message"]["content"])
 
 
 class OpenAIAnalyzer:
@@ -128,28 +154,30 @@ class OpenAIAnalyzer:
         return f"openai:{self._model}"
 
     def analyze(self, transcript: str) -> CallAnalysis:
-        def ask() -> str:
-            response = self._client.chat.completions.create(
-                model=self._model,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": f"Transcript:\n{transcript}"},
-                ],
-                response_format={
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": "call_analysis",
-                        "strict": True,
-                        "schema": ANALYSIS_JSON_SCHEMA,
-                    },
-                },
-            )
-            choice = response.choices[0]
-            if choice.message.refusal:
-                raise AnalysisError(f"{self.name} refused: {choice.message.refusal}")
-            return str(choice.message.content or "")
+        return _with_one_retry(
+            self.name,
+            lambda: self._ask(SYSTEM_PROMPT, transcript, "call_analysis", ANALYSIS_JSON_SCHEMA),
+        )
 
-        return _with_one_retry(self.name, ask)
+    def find_rep(self, transcript: str) -> int:
+        return _parse_rep(self.name, self._ask(REP_PROMPT, transcript, "sales_rep", _REP_SCHEMA))
+
+    def _ask(self, system: str, transcript: str, name: str, schema: dict[str, Any]) -> str:
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": f"Transcript:\n{transcript}"},
+            ],
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": name, "strict": True, "schema": schema},
+            },
+        )
+        choice = response.choices[0]
+        if choice.message.refusal:
+            raise AnalysisError(f"{self.name} refused: {choice.message.refusal}")
+        return str(choice.message.content or "")
 
 
 def build_analyzer(settings: Settings) -> Analyzer:

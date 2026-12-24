@@ -60,10 +60,18 @@ class HubSpotCall:
 
 
 @dataclass(frozen=True)
+class Word:
+    text: str  # as Whisper gives it: with its leading space and punctuation
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
 class Transcript:
     text: str
     language: str | None
     duration_seconds: float
+    words: tuple[Word, ...] = ()
 
     @property
     def word_count(self) -> int:

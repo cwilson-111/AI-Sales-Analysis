@@ -6,7 +6,8 @@ to HubSpot, where reps and managers already work.
 For every completed, recorded call it:
 
 1. downloads the recording (deleted again right after transcription),
-2. transcribes it with Whisper on this PC's GPU (faster-whisper; CPU if the GPU isn't usable),
+2. transcribes it with Whisper on this PC's GPU (faster-whisper; CPU if the GPU isn't usable)
+   and labels who is speaking, `Rep:` or `Customer:`,
 3. has a language model summarize it, rate sentiment and interest, list
    objections and next steps, and estimate how likely the deal is to close,
 4. writes that to HubSpot:
@@ -41,7 +42,7 @@ GPU transcription an NVIDIA card (the CUDA libraries come with the install).
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
-ollama pull qwen2.5:7b
+ollama pull qwen2.5:14b
 copy config\.env.example config\.env    # then fill in SCA_HUBSPOT_TOKEN
 .venv\Scripts\sca.exe setup
 ```
@@ -68,6 +69,20 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall_task.ps1   # to remov
 
 It runs as you (not as a Windows service) because Ollama and the GPU are in
 your session. Only one instance runs at a time.
+
+## Speaker labels
+
+The two voices are told apart on this PC (sherpa-onnx, on the CPU; about 35 MB
+of models are downloaded the first time and checked against a fixed checksum).
+The language model then says which voice is the rep. If that doesn't work for a
+call, its plain transcript is used.
+
+- Works well with two clearly different voices: 99% or more of the speech was
+  right in tests. Real people with nearly the same voice: 92-100%.
+- It looks for two people at most. A third is filed under one of the two.
+- A recording with only one person usually stays unlabelled, but not always.
+- Needs a capable model: `qwen2.5:7b` got rep and customer the wrong way round
+  in 36 of 100 made-up calls, `qwen2.5:14b` in none.
 
 ## Check on it
 
@@ -97,7 +112,8 @@ in environment variables of the same name.
 | Setting | Default | |
 |---|---|---|
 | `SCA_ANALYZER` | `ollama` | `ollama` (local, free, transcripts stay on this PC) or `openai` (hosted) |
-| `SCA_OLLAMA_MODEL` | `qwen2.5:7b` | any Ollama chat model |
+| `SCA_OLLAMA_MODEL` | `qwen2.5:14b` | any Ollama chat model. 14b needs a 12 GB graphics card; with less, use `qwen2.5:7b` and turn speaker labels off |
+| `SCA_SPEAKER_LABELS` | `true` | label the transcript `Rep:` / `Customer:` |
 | `SCA_OPENAI_MODEL` | `gpt-5-mini` | with `SCA_OPENAI_API_KEY` or `OPENAI_API_KEY` |
 | `SCA_WHISPER_MODEL` | `small` | `tiny` … `large-v3`: bigger is more accurate and slower |
 | `SCA_POLL_INTERVAL_SECONDS` | `300` | |
@@ -126,7 +142,7 @@ is. It runs the same analyzers the service uses, with the same prompt.
 
 ```powershell
 .venv\Scripts\python.exe -m pip install -e ".[eval]"
-# Public synthetic dataset: 60 phone calls (30 won, 30 lost), 3 runs each, qwen2.5:7b
+# Public synthetic dataset: 60 phone calls (30 won, 30 lost), 3 runs each, default model
 .venv\Scripts\sca.exe eval run
 # Several models on the same calls; Ctrl+C any time, run again to continue
 .venv\Scripts\sca.exe eval run --analyzer ollama:qwen2.5:7b --analyzer ollama:llama3.2
@@ -226,7 +242,7 @@ run on real calls with real outcomes (`--file`).
 ### Pilot results (synthetic data)
 
 2026-11-19, dev Mac (M2, 8 GB), 100 phone calls (50 won / 50 lost), 3 runs
-each. qwen2.5:7b, the service's default, doesn't fit in 8 GB at the context
+each. qwen2.5:7b, the service's default then, doesn't fit in 8 GB at the context
 window the analyzer uses and couldn't be run here; details, the
 reliability table and what's next are in
 [ROADMAP P1-1](docs/ROADMAP.md).
@@ -246,7 +262,7 @@ with plain transcripts (what the service has) and speaker-labelled ones:
 
 | Model | Transcripts | AUC [95% CI] | Brier | ECE | Close changed between runs | Median (s) |
 |---|---|---|---|---|---|---|
-| qwen2.5:7b (service default) | plain | 0.77 [0.68, 0.85] | 0.239 | 0.160 | 20% | 1.2 |
+| qwen2.5:7b (default until then) | plain | 0.77 [0.68, 0.85] | 0.239 | 0.160 | 20% | 1.2 |
 | llama3.2 (3B) | plain | 0.70 [0.61, 0.80] | 0.227 | 0.135 | 12% | 0.7 |
 | qwen2.5:14b | plain | 0.80 [0.71, 0.87] | 0.218 | 0.141 | 19% | 2.5 |
 | qwen2.5:7b | labelled | 0.66 [0.57, 0.74] | 0.262 | 0.177 | 11% | 1.2 |
@@ -256,6 +272,20 @@ with plain transcripts (what the service has) and speaker-labelled ones:
 On plain transcripts the differences between models are within noise. Labels
 hurt 7b; with them 14b is clearly ahead. None of the scores can be read as a
 percentage chance. Paired comparisons are in the roadmap.
+
+Those transcripts were the dataset's own text. The same 100 calls read aloud by
+computer voices at phone quality and put through the real transcription and
+labelling, one run each:
+
+| Setup, starting from audio | AUC [95% CI] | Rep named correctly |
+|---|---|---|
+| qwen2.5:7b, plain (old default) | 0.72 [0.62, 0.80] | - |
+| qwen2.5:7b, labelled | 0.69 [0.61, 0.77] | 64 of 100 |
+| qwen2.5:14b, plain | 0.80 [0.72, 0.88] | - |
+| **qwen2.5:14b, labelled (default)** | **0.83 [0.75, 0.90]** | 100 of 100 |
+
+The new default beats the old one by 0.12 [0.02, 0.21] on the same calls. The
+labels' own share (0.03) is within noise; most of the gain is the bigger model.
 
 ## Tests
 

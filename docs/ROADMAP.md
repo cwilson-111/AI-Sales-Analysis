@@ -138,7 +138,7 @@ the date and commit, and write down what was actually observed.
   | 14b labelled − 14b plain | +0.06 [−0.01, 0.14] |
 
 - What it shows: on plain transcripts, which is what the service has today, no
-  model is measurably better than another, so the default stays qwen2.5:7b.
+  model is measurably better than another.
   Labels made 7b worse; with labels 14b clearly beats 7b. No score is a
   probability: 7b gave 83 of 100 plain calls a 30-50, and its 40-50 group was
   won 72% of the time.
@@ -152,14 +152,44 @@ the date and commit, and write down what was actually observed.
 - Verify: a results table in this file from real closed deals, with the model,
   number of calls, and scores.
 
-**P1-2. Speaker labels** ⬜
+**P1-2. Speaker labels** ✅ (2026-12-24; not yet on real calls with known speakers)
 - Transcripts have no speakers, so the model has to guess who raised an
   objection. Add diarization (who spoke when) and label rep and customer.
 - Verify: on the sample call, objections are attributed to the customer only;
   compare P1-1's scores with and without labels.
 - 2026-12-24: compared on synthetic calls with perfect labels (P1-1). Labels
-  hurt qwen2.5:7b and may help qwen2.5:14b, so do this together with a move to
-  14b, not before. Real diarization makes mistakes, so expect less than this.
+  hurt qwen2.5:7b and may help qwen2.5:14b, so both changed together.
+- Done: `speakers.py`. sherpa-onnx cuts the call into stretches of one voice and
+  fingerprints them; our own two-means sorts them (the library's grouping got
+  only 78% of the speech right on similar voices); the language model names the
+  rep. The default model is now qwen2.5:14b.
+- Voices, measured as share of speech given to the right person: 28 mock calls
+  of real people (LibriSpeech dev-clean-2, phone band), 24 of them pairs with
+  the closest pitch available: 92-100%. The grouping was tuned on 12 of those;
+  the 12 others scored 93-100%. One-person recordings: 3 of 4 recognized.
+- Whole chain on the 100 synthetic calls, voiced with two Windows voices (one
+  male, one female, so easy to tell apart), one run each:
+
+  | Setup, starting from audio | AUC [95% CI] | Rep named correctly |
+  |---|---|---|
+  | qwen2.5:7b, plain (old default) | 0.72 [0.62, 0.80] | - |
+  | qwen2.5:7b, labelled | 0.69 [0.61, 0.77] | 64 of 100 |
+  | qwen2.5:14b, plain | 0.80 [0.72, 0.88] | - |
+  | **qwen2.5:14b, labelled (default)** | **0.83 [0.75, 0.90]** | 100 of 100 |
+
+  Paired AUC differences: 14b labelled − 7b plain +0.12 [0.02, 0.21]; 14b plain
+  − 7b plain +0.09 [0.00, 0.18]; 14b labelled − 14b plain +0.03 [−0.04, 0.10].
+- Whisper's silence filter dropped up to 90% of the words of some voiced calls at
+  its default setting, so it's now 0.2 instead of 0.5. The real sample call came
+  out the same either way (1,616 and 1,618 words), so this may only matter for
+  computer voices.
+- Real sample call (13.7 min): transcribed and labelled in 99 s, 37 turns, GPU at
+  11.5 of 12.2 GB. A call long enough to need a 16k window won't fit and will be
+  slower. Not checked: whether its labels and objections are right (needs
+  someone to listen).
+- The 70-vs-85 question: one unchanged transcript of that call scored 70 on the
+  first run and 85 on the next two with qwen2.5:14b. So the model alone causes
+  it, and a retry can change the score. ⬜ Find a steadier way to score.
 
 **P1-3. Whisper model size** ⬜
 - `small` is the default. Compare `medium` and `large-v3` on a few real calls

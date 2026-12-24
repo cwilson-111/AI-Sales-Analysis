@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     # Which model analyzes transcripts: "ollama" (local) or "openai" (hosted).
     analyzer: Literal["ollama", "openai"] = "ollama"
     ollama_host: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen2.5:7b"
+    ollama_model: str = "qwen2.5:14b"
     # Largest context window to ask Ollama for; each call gets only what it needs.
     ollama_max_ctx: int = Field(default=32768, ge=4096)
     openai_api_key: SecretStr | None = Field(
@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # faster-whisper model size and device ("auto" = GPU if it works, else CPU).
     whisper_model: str = "small"
     whisper_device: Literal["auto", "cuda", "cpu"] = "auto"
+
+    # Tell the rep and the customer apart and label the transcript. Turn this off
+    # with a small model: qwen2.5:7b often mixes up which voice is the rep.
+    speaker_labels: bool = True
 
     poll_interval_seconds: int = Field(default=300, ge=30)
     # Only calls from the last N days are picked up.
@@ -64,6 +68,10 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         return self.data_dir / "jobs.sqlite3"
+
+    @property
+    def model_dir(self) -> Path:
+        return self.data_dir / "models"
 
     @property
     def log_dir(self) -> Path:

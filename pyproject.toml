@@ -15,10 +15,13 @@ dependencies = [
     # CUDA runtime for faster-whisper on the GPU (Windows wheels).
     "nvidia-cublas-cu12>=12.4; sys_platform == 'win32'",
     "nvidia-cudnn-cu12>=9,<10; sys_platform == 'win32'",
+    "numpy>=1.26",
     "ollama>=0.4",
     "openai>=1.55",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
+    # Tells the speakers apart (SCA_SPEAKER_LABELS).
+    "sherpa-onnx>=2.0,<3",
 ]
 
 [project.optional-dependencies]

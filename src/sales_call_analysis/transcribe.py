@@ -10,9 +10,14 @@ import sys
 from pathlib import Path
 from typing import Any, Literal
 
-from .models import Transcript
+from .models import Transcript, Word
 
 log = logging.getLogger(__name__)
+
+# How sure the silence filter must be that something is speech to keep it. At
+# faster-whisper's default of 0.5 it dropped most of some phone-quality calls;
+# at 0.2 it kept them, and a real recording came out the same either way.
+_SPEECH_THRESHOLD = 0.2
 
 Device = Literal["auto", "cuda", "cpu"]
 _dll_dirs_added = False
@@ -40,10 +45,13 @@ class Transcriber:
     the CPU is used from then on.
     """
 
-    def __init__(self, model_size: str = "small", device: Device = "auto") -> None:
+    def __init__(
+        self, model_size: str = "small", device: Device = "auto", word_times: bool = False
+    ) -> None:
         self._model_size = model_size
         self._device: Literal["cuda", "cpu"] = "cpu" if device == "cpu" else "cuda"
         self._may_fall_back = device == "auto"
+        self._word_times = word_times
         self._model: Any = None
 
     @property
@@ -64,9 +72,23 @@ class Transcriber:
         return self._model
 
     def _run(self, path: Path) -> Transcript:
-        segments, info = self._load().transcribe(str(path), vad_filter=True)
-        text = " ".join(segment.text.strip() for segment in segments).strip()
-        return Transcript(text=text, language=info.language, duration_seconds=info.duration)
+        found, info = self._load().transcribe(
+            str(path),
+            vad_filter=True,
+            vad_parameters={"threshold": _SPEECH_THRESHOLD},
+            word_timestamps=self._word_times,
+        )
+        segments = list(found)  # decoding happens here
+        return Transcript(
+            text=" ".join(segment.text.strip() for segment in segments).strip(),
+            language=info.language,
+            duration_seconds=info.duration,
+            words=tuple(
+                Word(word.word, word.start, word.end)
+                for segment in segments
+                for word in segment.words or ()
+            ),
+        )
 
     def transcribe(self, path: Path) -> Transcript:
         try:

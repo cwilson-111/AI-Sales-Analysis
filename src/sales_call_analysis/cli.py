@@ -16,12 +16,13 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from .analyze import build_analyzer
+from .analyze import Analyzer, build_analyzer
 from .config import ENV_FILE, Settings
 from .evals.cli import add_parser as add_eval_parser
 from .evals.cli import cmd_eval
 from .hubspot import HubSpotClient, HubSpotError
-from .pipeline import Pipeline, serve
+from .pipeline import Pipeline, SpeechToText, serve
+from .speakers import LabellingTranscriber, SherpaDiarizer
 from .store import JobStore
 from .transcribe import Transcriber
 
@@ -78,11 +79,21 @@ def _hubspot(settings: Settings) -> HubSpotClient:
     return HubSpotClient(settings.hubspot_token.get_secret_value(), settings.hubspot_base_url)
 
 
+def _transcriber(settings: Settings, analyzer: Analyzer) -> SpeechToText:
+    transcriber = Transcriber(
+        settings.whisper_model, settings.whisper_device, word_times=settings.speaker_labels
+    )
+    if not settings.speaker_labels:
+        return transcriber
+    return LabellingTranscriber(transcriber, SherpaDiarizer(settings.model_dir), analyzer)
+
+
 def _pipeline(settings: Settings, hubspot: HubSpotClient, store: JobStore) -> Pipeline:
+    analyzer = build_analyzer(settings)
     return Pipeline(
         hubspot,
-        Transcriber(settings.whisper_model, settings.whisper_device),
-        build_analyzer(settings),
+        _transcriber(settings, analyzer),
+        analyzer,
         store,
         settings.data_dir / "tmp",
         lookback_days=settings.lookback_days,
@@ -155,8 +166,8 @@ def cmd_retry(settings: Settings, args: argparse.Namespace) -> int:
 
 def cmd_analyze_file(settings: Settings, args: argparse.Namespace) -> int:
     """Transcribe and analyze one local recording, without HubSpot."""
-    transcript = Transcriber(settings.whisper_model, settings.whisper_device).transcribe(args.path)
     analyzer = build_analyzer(settings)
+    transcript = _transcriber(settings, analyzer).transcribe(args.path)
     analysis = analyzer.analyze(transcript.text)
     print(
         json.dumps({"model": analyzer.name, **analysis.model_dump()}, indent=2, ensure_ascii=False)
