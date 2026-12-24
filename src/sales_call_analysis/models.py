@@ -67,11 +67,19 @@ class Word:
 
 
 @dataclass(frozen=True)
+class SpokenTurn:
+    speaker: str  # "Rep" or "Customer"
+    text: str
+    start: float  # seconds into the call
+
+
+@dataclass(frozen=True)
 class Transcript:
     text: str
     language: str | None
     duration_seconds: float
     words: tuple[Word, ...] = ()
+    turns: tuple[SpokenTurn, ...] = ()  # empty when the speakers aren't labelled
 
     @property
     def word_count(self) -> int:

@@ -34,10 +34,10 @@ def test_context_grows_with_the_transcript_and_stops_at_the_limit():
 
 def test_out_of_range_answer_is_asked_again():
     bad = json.dumps({**GOOD, "close_likelihood": 250})
-    client = FakeOllama(bad, json.dumps(GOOD))
+    client = FakeOllama(bad, json.dumps(GOOD), "{}")  # the last is for the score
     result = OllamaAnalyzer("h", "m", 32768, client=client).analyze("transcript")
     assert result.close_likelihood == 80
-    assert len(client.requests) == 2
+    assert len(client.requests) == 3
     assert client.requests[0]["options"]["temperature"] == 0
 
 

@@ -1,16 +1,17 @@
-"""Command line: `sca setup | run [--once] | status | retry | analyze-file | eval`."""
+"""Command line: `sca setup | run [--once] | status | retry | analyze-file | demo | eval`."""
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import logging
 import logging.handlers
 import signal
 import sys
 import threading
+import webbrowser
 from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -22,7 +23,7 @@ from .evals.cli import add_parser as add_eval_parser
 from .evals.cli import cmd_eval
 from .hubspot import HubSpotClient, HubSpotError
 from .pipeline import Pipeline, SpeechToText, serve
-from .speakers import LabellingTranscriber, SherpaDiarizer
+from .speakers import Diarizer, LabellingTranscriber, SherpaDiarizer
 from .store import JobStore
 from .transcribe import Transcriber
 
@@ -49,7 +50,7 @@ def _setup_logging(settings: Settings, to_file: bool) -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
-@contextmanager
+@contextlib.contextmanager
 def _single_instance(settings: Settings) -> Iterator[None]:
     """Hold a lock file so a second `run`/`once` exits instead of processing
     the same calls twice."""
@@ -79,13 +80,17 @@ def _hubspot(settings: Settings) -> HubSpotClient:
     return HubSpotClient(settings.hubspot_token.get_secret_value(), settings.hubspot_base_url)
 
 
-def _transcriber(settings: Settings, analyzer: Analyzer) -> SpeechToText:
+def _transcriber(
+    settings: Settings, analyzer: Analyzer, diarizer: Diarizer | None = None
+) -> SpeechToText:
     transcriber = Transcriber(
         settings.whisper_model, settings.whisper_device, word_times=settings.speaker_labels
     )
     if not settings.speaker_labels:
         return transcriber
-    return LabellingTranscriber(transcriber, SherpaDiarizer(settings.model_dir), analyzer)
+    return LabellingTranscriber(
+        transcriber, diarizer or SherpaDiarizer(settings.model_dir), analyzer
+    )
 
 
 def _pipeline(settings: Settings, hubspot: HubSpotClient, store: JobStore) -> Pipeline:
@@ -177,6 +182,31 @@ def cmd_analyze_file(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_demo(settings: Settings, args: argparse.Namespace) -> int:
+    """Serve the demo page on this PC until Ctrl+C."""
+    from .demo.jobs import CallQueue
+    from .demo.separate import SeparateDiarizer
+    from .demo.server import DemoServer
+
+    analyzer = build_analyzer(settings)
+    diarizer = SeparateDiarizer(settings.model_dir)
+    calls = CallQueue(_transcriber(settings, analyzer, diarizer), analyzer)
+    try:
+        server = DemoServer(
+            args.port, calls, settings.data_dir / "tmp", settings.max_recording_mb << 20
+        )
+    except OSError as exc:
+        log.error("port %d can't be used (%s); try --port with another number", args.port, exc)
+        return 1
+    calls.start()
+    print(f"Demo running at {server.url}  (Ctrl+C stops it)", flush=True)
+    if not args.no_browser:
+        webbrowser.open(server.url)
+    with server, contextlib.suppress(KeyboardInterrupt):
+        server.serve_forever()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sca", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -190,11 +220,14 @@ def main(argv: list[str] | None = None) -> int:
     analyze = sub.add_parser("analyze-file", help="analyze a local recording (no HubSpot)")
     analyze.add_argument("path", type=Path)
     analyze.add_argument("--transcript", action="store_true", help="print the transcript too")
+    demo = sub.add_parser("demo", help="a page on this PC to drop calls into (no HubSpot)")
+    demo.add_argument("--port", type=int, default=8322)
+    demo.add_argument("--no-browser", action="store_true", help="don't open the page")
     add_eval_parser(sub)
     args = parser.parse_args(argv)
 
     try:
-        if args.command in ("analyze-file", "eval"):
+        if args.command in ("analyze-file", "demo", "eval"):
             # The commands that need no HubSpot token.
             settings = Settings(hubspot_token="unused")  # type: ignore[arg-type]
         else:
@@ -210,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         "status": cmd_status,
         "retry": cmd_retry,
         "analyze-file": cmd_analyze_file,
+        "demo": cmd_demo,
         "eval": cmd_eval,
     }
     try:

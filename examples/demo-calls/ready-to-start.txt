@@ -1,0 +1,16 @@
+Rep: Hi Priya, it's Marcus from Fernway Scheduling. Is now still a good time?
+Customer: Yes, it is. I have about ten minutes before my next meeting.
+Rep: Perfect. Last week you mentioned your front desk was spending most of the morning moving appointments around. Is that still the main headache?
+Customer: It is. We had two double bookings on Monday alone, and one of those patients went somewhere else.
+Rep: I'm sorry to hear that. The automatic rebooking we looked at in the demo handles exactly that. When someone cancels, it offers the slot to the waiting list by text.
+Customer: My office manager watched the recording and she loved that part. Her only question was whether it works with the calendar we already have.
+Rep: It does. We connect to it on the first day, and nothing you have booked gets lost.
+Customer: Good. And the price was four hundred a month for all three locations?
+Rep: That's right, four hundred a month for all three, with no setup fee if you start before the end of the month.
+Customer: Okay. I spoke to my partner last night and we both want to go ahead. Can you send me the agreement today?
+Rep: Absolutely. I'll email it within the hour, and you can sign it online.
+Customer: Great. If I sign this afternoon, how soon can we start?
+Rep: We could do the setup call on Thursday at nine, and your team would be live by Monday.
+Customer: Thursday at nine works. Please include my office manager on the invitation.
+Rep: Will do. Thank you, Priya. I'm looking forward to working with you.
+Customer: Same here. Talk to you Thursday.

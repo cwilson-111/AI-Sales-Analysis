@@ -1,0 +1,106 @@
+{
+ "id": "still-comparing",
+ "title": "Tom, delivery company",
+ "result": {
+  "analysis": {
+   "summary": "Marcus from Fernway Scheduling called Tom to discuss the ongoing trial of their scheduling software. Tom mentioned mixed feedback from his team and highlighted a competitor offering a lower price. Marcus suggested sending a comparison document and proposed a follow-up call after the budget meeting on the 15th.",
+   "sentiment": "neutral",
+   "customer_interest": 50,
+   "objections": [
+    "The dispatchers find the main screen of the software a bit crowded.",
+    "Another company is offering a lower price, about 20% cheaper."
+   ],
+   "next_steps": [
+    "Send a one-page comparison document to Tom.",
+    "Call Tom on the 16th to discuss the comparison and next steps."
+   ],
+   "close_likelihood": 38
+  },
+  "turns": [
+   {
+    "speaker": "Rep",
+    "text": "Good afternoon, this is Marcus from Fernway Scheduling. Am I speaking with Tom?",
+    "start": 0.0
+   },
+   {
+    "speaker": "Customer",
+    "text": "Yes, this is Tom. You're calling about the trial, right?",
+    "start": 6.88
+   },
+   {
+    "speaker": "Rep",
+    "text": "I am. You've had it for two weeks now. How has it been going for the team?",
+    "start": 12.8
+   },
+   {
+    "speaker": "Customer",
+    "text": "Mixed, honestly. The drivers like seeing their day on the phone. The dispatchers find the main screen a bit crowded.",
+    "start": 19.78
+   },
+   {
+    "speaker": "Rep",
+    "text": "That's useful to know. There's a simpler view we can switch on. Would it help if I showed them how to use it?",
+    "start": 28.8
+   },
+   {
+    "speaker": "Customer",
+    "text": "It might. But the bigger thing is that we're also looking at another company, and they came in about 20% cheaper.",
+    "start": 37.24
+   },
+   {
+    "speaker": "Rep",
+    "text": "I understand. Do you know if their price includes the route planning? For most delivery companies that's where the savings come from.",
+    "start": 45.16
+   },
+   {
+    "speaker": "Customer",
+    "text": "I don't think it does. I'd have to check. My boss is going to ask me about the cost either way.",
+    "start": 54.72
+   },
+   {
+    "speaker": "Rep",
+    "text": "Would a one-page comparison help you with that conversation?",
+    "start": 62.74
+   },
+   {
+    "speaker": "Customer",
+    "text": "Yes, that would be helpful. I also need to know what happens to our data if we ever leave.",
+    "start": 67.38
+   },
+   {
+    "speaker": "Rep",
+    "text": "You can export everything at any time, and I'll put that in writing for you.",
+    "start": 74.44
+   },
+   {
+    "speaker": "Customer",
+    "text": "Okay. We won't decide before the budget meeting on the 15th, though.",
+    "start": 80.04
+   },
+   {
+    "speaker": "Rep",
+    "text": "That's fine. How about I send the comparison tomorrow, and we talk again on the 16th?",
+    "start": 86.08
+   },
+   {
+    "speaker": "Customer",
+    "text": "Send it over, and call me on the 16th. I can't promise anything yet.",
+    "start": 93.32
+   },
+   {
+    "speaker": "Rep",
+    "text": "Understood. Thanks for being straight with me, Tom.",
+    "start": 100.04
+   },
+   {
+    "speaker": "Customer",
+    "text": "No problem. Bye.",
+    "start": 105.3
+   }
+  ],
+  "transcript": "Rep: Good afternoon, this is Marcus from Fernway Scheduling. Am I speaking with Tom?\nCustomer: Yes, this is Tom. You're calling about the trial, right?\nRep: I am. You've had it for two weeks now. How has it been going for the team?\nCustomer: Mixed, honestly. The drivers like seeing their day on the phone. The dispatchers find the main screen a bit crowded.\nRep: That's useful to know. There's a simpler view we can switch on. Would it help if I showed them how to use it?\nCustomer: It might. But the bigger thing is that we're also looking at another company, and they came in about 20% cheaper.\nRep: I understand. Do you know if their price includes the route planning? For most delivery companies that's where the savings come from.\nCustomer: I don't think it does. I'd have to check. My boss is going to ask me about the cost either way.\nRep: Would a one-page comparison help you with that conversation?\nCustomer: Yes, that would be helpful. I also need to know what happens to our data if we ever leave.\nRep: You can export everything at any time, and I'll put that in writing for you.\nCustomer: Okay. We won't decide before the budget meeting on the 15th, though.\nRep: That's fine. How about I send the comparison tomorrow, and we talk again on the 16th?\nCustomer: Send it over, and call me on the 16th. I can't promise anything yet.\nRep: Understood. Thanks for being straight with me, Tom.\nCustomer: No problem. Bye.",
+  "duration_seconds": 108.8,
+  "took_seconds": 15.6,
+  "model": "ollama:qwen2.5:14b"
+ }
+}

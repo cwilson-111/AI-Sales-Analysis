@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales call analysis</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Sales call analysis</h1>
+  <p>Recordings are analyzed on this PC and deleted straight after.</p>
+</header>
+
+<div class="layout">
+  <aside>
+    <label class="drop" id="drop" for="file">
+      <input type="file" id="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.ogg,.flac">
+      <strong>Drop a call here</strong>
+      <span>or choose a file: MP3, WAV, M4A</span>
+    </label>
+    <p id="notice" role="alert" hidden></p>
+    <h2>Calls</h2>
+    <ul id="calls"></ul>
+    <p class="small">The sample calls are made up. Their results are what this software gave them.</p>
+  </aside>
+
+  <main id="main" aria-live="polite">
+    <section id="progress" hidden>
+      <h2 id="progress-title"></h2>
+      <p id="stage"></p>
+      <progress></progress>
+      <p class="small" id="elapsed"></p>
+    </section>
+
+    <article id="result" hidden>
+      <section class="top">
+        <div class="score">
+          <h2 id="title"></h2>
+          <p class="figure"><span id="score"></span><span class="of">out of 100</span></p>
+          <p>Close likelihood</p>
+          <div class="scale" id="scale" aria-hidden="true"><i id="marker"></i></div>
+          <div class="ends"><span>Refused</span><span>Signed</span></div>
+          <p class="small">Use it to rank calls against each other. It is not a percentage chance.</p>
+        </div>
+        <div class="summary">
+          <p id="summary"></p>
+          <dl>
+            <div><dt>Customer's mood</dt><dd id="sentiment"></dd></div>
+            <div><dt>Interest</dt><dd id="interest"></dd></div>
+            <div><dt>Call length</dt><dd id="length"></dd></div>
+          </dl>
+        </div>
+      </section>
+      <section class="lists">
+        <div><h3>Objections</h3><ul id="objections"></ul></div>
+        <div><h3>Next steps</h3><ul id="steps"></ul></div>
+      </section>
+      <section>
+        <h3>Transcript</h3>
+        <audio id="audio" controls hidden></audio>
+        <ol id="turns"></ol>
+        <p class="small" id="made"></p>
+      </section>
+    </article>
+  </main>
+</div>
+</body>
+</html>

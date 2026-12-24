@@ -189,7 +189,23 @@ the date and commit, and write down what was actually observed.
   someone to listen).
 - The 70-vs-85 question: one unchanged transcript of that call scored 70 on the
   first run and 85 on the next two with qwen2.5:14b. So the model alone causes
-  it, and a retry can change the score. ⬜ Find a steadier way to score.
+  it, and a retry can change the score.
+- ✅ Steadier score (2026-12-24, `scoring.py`): a second, short request asks only
+  for the close likelihood, and the score is the average over the digits the
+  model was weighing (its token probabilities). Method chosen on the 100 labelled
+  synthetic calls above, checked on 100 others; qwen2.5:14b, each scored twice:
+
+  | Calls | Old AUC | New AUC | Difference [95% CI] | New score moved between runs |
+  |---|---|---|---|---|
+  | 100 used to choose it | 0.86 | 0.84 | −0.02 [−0.07, 0.03] | 8 calls, by 1 point |
+  | 100 unused | 0.73 | 0.82 | +0.08 [0.01, 0.16] | 10 calls, by 1 point |
+  | All 200 | 0.80 | 0.83 | +0.04 [−0.01, 0.08] | 18 calls, by 1 point |
+
+  Old = the model's own answer, first run. The sample call above: 79 four times,
+  the first straight after a model reload. ECE is no better (0.17), so it's still
+  not a percentage. Not repeated from audio, or with other models.
+  A one-digit rating with a written scale was also tried and ranked slightly
+  worse (0.82 against 0.84 on the first 100).
 
 **P1-3. Whisper model size** ⬜
 - `small` is the default. Compare `medium` and `large-v3` on a few real calls
@@ -217,6 +233,11 @@ the date and commit, and write down what was actually observed.
 - Verify: a fresh venv installs with `--require-hashes`; tests pass.
 
 ## P2: later
+
+**P2-0. Demo page** ✅ (2026-12-24)
+- `sca demo`: drop in a recording, see the result, no HubSpot needed. Checked in
+  Chrome (desktop and phone width) with a made-up call, a file that isn't audio,
+  and the 13.7-minute sample call (97 s).
 
 **P2-1. Reporting** ⬜
 - Start with HubSpot's own reports on the AI properties (close likelihood by

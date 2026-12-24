@@ -1,0 +1,103 @@
+{
+ "id": "ready-to-start",
+ "title": "Priya, medical office",
+ "result": {
+  "analysis": {
+   "summary": "Marcus from Fernway Scheduling called Priya to follow up on a previous discussion about scheduling issues. Priya confirmed her interest in the automatic re-booking feature and agreed to the price of $400 per month for all three locations. They agreed to send and sign the agreement within the day and set up a setup call for Thursday at 9 AM.",
+   "sentiment": "positive",
+   "customer_interest": 90,
+   "objections": [],
+   "next_steps": [
+    "Send the agreement within the hour for Priya to sign online.",
+    "Schedule a setup call for Thursday at 9 AM."
+   ],
+   "close_likelihood": 98
+  },
+  "turns": [
+   {
+    "speaker": "Rep",
+    "text": "Hi Priya, it's Marcus from Fernway Scheduling. Is now still a good time?",
+    "start": 0.0
+   },
+   {
+    "speaker": "Customer",
+    "text": "Yes, it is. I have about ten minutes before my next meeting.",
+    "start": 6.44
+   },
+   {
+    "speaker": "Rep",
+    "text": "Perfect. Last week you mentioned your front desk was spending most of the morning moving appointments around. Is that still the main headache?",
+    "start": 12.28
+   },
+   {
+    "speaker": "Customer",
+    "text": "It is. We had two double bookings on Monday alone, and one of those patients went somewhere else.",
+    "start": 22.18
+   },
+   {
+    "speaker": "Rep",
+    "text": "I'm sorry to hear that. The automatic re-booking we looked at in the demo handles exactly that. When someone cancels, it offers the slot to the waiting list by text.",
+    "start": 29.84
+   },
+   {
+    "speaker": "Customer",
+    "text": "My office manager watched the recording and she loved that part. Her only question was whether it works with the calendar we already have.",
+    "start": 42.18
+   },
+   {
+    "speaker": "Rep",
+    "text": "It does. We connect to it on the first day, and nothing you have booked gets lost.",
+    "start": 51.26
+   },
+   {
+    "speaker": "Customer",
+    "text": "Good. And the price was 400 a month for all three locations?",
+    "start": 58.0
+   },
+   {
+    "speaker": "Rep",
+    "text": "That's right, 400 a month for all three, with no setup fee if you start before the end of the month.",
+    "start": 63.78
+   },
+   {
+    "speaker": "Customer",
+    "text": "Okay. I spoke to my partner last night and we both want to go ahead. Can you send me the agreement today?",
+    "start": 71.42
+   },
+   {
+    "speaker": "Rep",
+    "text": "Absolutely. I'll email it within the hour, and you can sign it online.",
+    "start": 79.98
+   },
+   {
+    "speaker": "Customer",
+    "text": "Great. If I sign this afternoon, how soon can we start?",
+    "start": 86.1
+   },
+   {
+    "speaker": "Rep",
+    "text": "We could do the setup call on Thursday at 9, and your team would be live by Monday.",
+    "start": 92.08
+   },
+   {
+    "speaker": "Customer",
+    "text": "Thursday at 9 works. Please include my office manager on the invitation.",
+    "start": 98.0
+   },
+   {
+    "speaker": "Rep",
+    "text": "Will do. Thank you, Priya. I'm looking forward to working with you.",
+    "start": 104.36
+   },
+   {
+    "speaker": "Customer",
+    "text": "Same here. Talk to you Thursday.",
+    "start": 111.26
+   }
+  ],
+  "transcript": "Rep: Hi Priya, it's Marcus from Fernway Scheduling. Is now still a good time?\nCustomer: Yes, it is. I have about ten minutes before my next meeting.\nRep: Perfect. Last week you mentioned your front desk was spending most of the morning moving appointments around. Is that still the main headache?\nCustomer: It is. We had two double bookings on Monday alone, and one of those patients went somewhere else.\nRep: I'm sorry to hear that. The automatic re-booking we looked at in the demo handles exactly that. When someone cancels, it offers the slot to the waiting list by text.\nCustomer: My office manager watched the recording and she loved that part. Her only question was whether it works with the calendar we already have.\nRep: It does. We connect to it on the first day, and nothing you have booked gets lost.\nCustomer: Good. And the price was 400 a month for all three locations?\nRep: That's right, 400 a month for all three, with no setup fee if you start before the end of the month.\nCustomer: Okay. I spoke to my partner last night and we both want to go ahead. Can you send me the agreement today?\nRep: Absolutely. I'll email it within the hour, and you can sign it online.\nCustomer: Great. If I sign this afternoon, how soon can we start?\nRep: We could do the setup call on Thursday at 9, and your team would be live by Monday.\nCustomer: Thursday at 9 works. Please include my office manager on the invitation.\nRep: Will do. Thank you, Priya. I'm looking forward to working with you.\nCustomer: Same here. Talk to you Thursday.",
+  "duration_seconds": 115.4,
+  "took_seconds": 19.7,
+  "model": "ollama:qwen2.5:14b"
+ }
+}

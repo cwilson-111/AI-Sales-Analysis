@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from .config import Settings
 from .models import ANALYSIS_JSON_SCHEMA, CallAnalysis
+from .scoring import SCORE_JSON_SCHEMA, average_score
 
 log = logging.getLogger(__name__)
 
@@ -120,15 +121,37 @@ class OllamaAnalyzer:
         return min(size, self._max_ctx)
 
     def analyze(self, transcript: str) -> CallAnalysis:
-        return _with_one_retry(
+        analysis = _with_one_retry(
             self.name, lambda: self._ask(SYSTEM_PROMPT, transcript, ANALYSIS_JSON_SCHEMA)
+        )
+        score = self._steady_score(transcript)
+        if score is None:
+            log.warning("%s gave no token probabilities; using its own score", self.name)
+            return analysis
+        return analysis.model_copy(update={"close_likelihood": score})
+
+    def _steady_score(self, transcript: str) -> int | None:
+        """Close likelihood averaged over the numbers the model was weighing.
+
+        Its single best guess flips between, say, 70 and 85 on an unchanged
+        call when the two are nearly tied; the average hardly moves. Asked on
+        its own, so the score doesn't depend on how the summary was worded."""
+        response = self._chat(
+            SYSTEM_PROMPT, transcript, SCORE_JSON_SCHEMA, logprobs=True, top_logprobs=12
+        )
+        tokens = getattr(response, "logprobs", None) or []
+        return average_score(
+            [(t.token, {a.token: a.logprob for a in t.top_logprobs or ()}) for t in tokens]
         )
 
     def find_rep(self, transcript: str) -> int:
         return _parse_rep(self.name, self._ask(REP_PROMPT, transcript, _REP_SCHEMA))
 
     def _ask(self, system: str, transcript: str, schema: dict[str, Any]) -> str:
-        response = self._client.chat(
+        return str(self._chat(system, transcript, schema)["message"]["content"])
+
+    def _chat(self, system: str, transcript: str, schema: dict[str, Any], **extra: Any) -> Any:
+        return self._client.chat(
             model=self._model,
             messages=[
                 {"role": "system", "content": system},
@@ -136,8 +159,8 @@ class OllamaAnalyzer:
             ],
             format=schema,
             options={"temperature": 0, "num_ctx": self.context_size(transcript)},
+            **extra,
         )
-        return str(response["message"]["content"])
 
 
 class OpenAIAnalyzer:

@@ -13,7 +13,7 @@ import os
 import tarfile
 import tempfile
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -22,7 +22,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .analyze import AnalysisError
-from .models import Transcript, Word
+from .models import SpokenTurn, Transcript, Word
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +77,7 @@ class Segment:
 class Turn:
     speaker: int
     text: str
+    start: float = field(default=0.0, compare=False)
 
 
 class Diarizer(Protocol):
@@ -238,14 +239,14 @@ def to_turns(words: Sequence[Word], segments: Sequence[Segment]) -> list[Turn]:
 
         return max(segments, key=closeness).speaker
 
-    turns: list[tuple[int, list[str]]] = []
+    turns: list[tuple[int, float, list[str]]] = []
     for word in words:
         speaker = voice(word)
         if turns and turns[-1][0] == speaker:
-            turns[-1][1].append(word.text)
+            turns[-1][2].append(word.text)
         else:
-            turns.append((speaker, [word.text]))
-    joined = (Turn(speaker, " ".join("".join(parts).split())) for speaker, parts in turns)
+            turns.append((speaker, word.start, [word.text]))
+    joined = (Turn(speaker, " ".join("".join(parts).split()), at) for speaker, at, parts in turns)
     return [turn for turn in joined if turn.text]
 
 
@@ -286,8 +287,15 @@ class LabellingTranscriber:
         except AnalysisError as exc:
             log.warning("%s; using the plain transcript", exc)
             return transcript
-        text = render(turns, lambda s: "Rep" if s == rep else "Customer")
-        return Transcript(text, transcript.language, transcript.duration_seconds, transcript.words)
+
+        def name(speaker: int) -> str:
+            return "Rep" if speaker == rep else "Customer"
+
+        return replace(
+            transcript,
+            text=render(turns, name),
+            turns=tuple(SpokenTurn(name(turn.speaker), turn.text, turn.start) for turn in turns),
+        )
 
 
 def _numbered(voices: Sequence[int]) -> Callable[[int], str]:

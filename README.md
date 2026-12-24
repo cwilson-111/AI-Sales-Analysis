@@ -21,6 +21,24 @@ It runs in the background, checking HubSpot every 5 minutes.
 
 Progress and what's next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Try it without HubSpot
+
+```powershell
+.venv\Scripts\sca.exe demo
+```
+
+![The demo page with a made-up call](docs/demo.png)
+
+This opens a page on this PC where you drop in a recording and get the labelled
+transcript, summary, objections, next steps and score. Click a time in the
+transcript to hear that moment. Three made-up calls are already there, with the
+results this software gave them. Only this PC can open the page. Uploads are
+deleted after the analysis, and results are forgotten when the demo stops.
+
+To get recordings of the made-up calls (`examples\demo-calls`) to drop in, run
+`powershell -ExecutionPolicy Bypass -File scripts\voice_demo_calls.ps1`; it saves
+them in `calls\demo`.
+
 ## HubSpot setup
 
 1. In HubSpot: Settings → Integrations → Private Apps → Create a private app.
@@ -83,6 +101,18 @@ call, its plain transcript is used.
 - A recording with only one person usually stays unlabelled, but not always.
 - Needs a capable model: `qwen2.5:7b` got rep and customer the wrong way round
   in 36 of 100 made-up calls, `qwen2.5:14b` in none.
+
+## The score
+
+The model's own answer could jump on an unchanged call: 70 once, then 85.
+It was nearly tied between two numbers, and tiny rounding differences on the
+graphics card decided which one won. So with Ollama the score is now the average
+of all the numbers the model was weighing. The same call moves by 1 point at most
+(200 made-up calls, scored twice; the call above now gives 79 every time).
+
+It ranks made-up calls about as well as before: AUC 0.83 against 0.80, a
+difference that could be chance. It is still not a percentage chance of closing.
+`SCA_ANALYZER=openai` still uses the model's own answer.
 
 ## Check on it
 
@@ -271,7 +301,8 @@ with plain transcripts (what the service has) and speaker-labelled ones:
 
 On plain transcripts the differences between models are within noise. Labels
 hurt 7b; with them 14b is clearly ahead. None of the scores can be read as a
-percentage chance. Paired comparisons are in the roadmap.
+percentage chance. Paired comparisons are in the roadmap. All results in this
+section use the model's own answer, from before the steadier score above.
 
 Those transcripts were the dataset's own text. The same 100 calls read aloud by
 computer voices at phone quality and put through the real transcription and

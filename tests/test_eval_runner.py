@@ -197,13 +197,14 @@ class _Response(dict):
 def test_retries_and_tokens_are_counted_for_ollama(tmp_path):
     meter = runner.Meter()
     bad = json.dumps({**GOOD, "close_likelihood": 250})
-    client = runner._MeteredOllama(FakeOllamaClient(bad, json.dumps(GOOD)), meter)
+    client = runner._MeteredOllama(FakeOllamaClient(bad, json.dumps(GOOD), "{}"), meter)
     analyzer = OllamaAnalyzer("h", "m", 32768, client=client)
     runner.prepare_run_dir(tmp_path, DATASET)
     runner.run(RECORDS[:1], [runner.Target(analyzer, {}, meter)], tmp_path, repeats=1)
     (row,) = [r for r in results(tmp_path, "ollama:m") if r["type"] == "result"]
     assert row["status"] == "ok"
-    assert (row["requests"], row["prompt_tokens"], row["output_tokens"]) == (2, 200, 40)
+    assert (row["requests"], row["prompt_tokens"], row["output_tokens"]) == (2, 300, 60)
+    # The score request adds tokens but is not a retry.
     assert row["num_ctx"] == 8192
 
 

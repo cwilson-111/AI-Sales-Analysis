@@ -33,6 +33,7 @@ from .. import __name__ as package_name
 from ..analyze import SYSTEM_PROMPT, AnalysisError, Analyzer, OllamaAnalyzer, OpenAIAnalyzer
 from ..config import Settings
 from ..models import ANALYSIS_JSON_SCHEMA
+from ..scoring import SCORE_JSON_SCHEMA, SCORE_METHOD
 from .records import EvalRecord, text_features, transcript_sha256
 
 log = logging.getLogger(__name__)
@@ -48,14 +49,16 @@ class EvalError(Exception):
 
 def prompt_sha256() -> str:
     """Hash of what the analyzers send besides the transcript: the system
-    prompt and the JSON schema the answer is constrained to."""
-    payload = SYSTEM_PROMPT + "\n" + json.dumps(ANALYSIS_JSON_SCHEMA, sort_keys=True)
+    prompt, the JSON schemas the answers are constrained to and how the score
+    is worked out."""
+    schemas = [ANALYSIS_JSON_SCHEMA, SCORE_JSON_SCHEMA, SCORE_METHOD]
+    payload = SYSTEM_PROMPT + "\n" + json.dumps(schemas, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 @dataclass
 class Meter:
-    """Model requests and tokens since the last reset."""
+    """Requests for the analysis (2 = asked again) and all tokens since the last reset."""
 
     requests: int = 0
     prompt_tokens: int = 0
@@ -75,7 +78,9 @@ class _MeteredOllama:
         self._meter = meter
 
     def chat(self, **kwargs: Any) -> Any:
-        self._meter.requests += 1
+        # The separate request for the score isn't a retry, so it isn't counted.
+        if not kwargs.get("logprobs"):
+            self._meter.requests += 1
         self._meter.num_ctx = kwargs.get("options", {}).get("num_ctx")
         response = self._inner.chat(**kwargs)
         self._meter.prompt_tokens += int(getattr(response, "prompt_eval_count", None) or 0)

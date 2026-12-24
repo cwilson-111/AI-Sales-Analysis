@@ -35,6 +35,9 @@ sca = "sales_call_analysis.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"sales_call_analysis.demo" = ["page/*", "samples/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

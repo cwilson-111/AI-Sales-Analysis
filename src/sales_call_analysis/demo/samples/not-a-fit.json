@@ -1,0 +1,98 @@
+{
+ "id": "not-a-fit",
+ "title": "Elena, restaurant",
+ "result": {
+  "analysis": {
+   "summary": "Marcus from Fernway Scheduling called Elena regarding a scheduling guide she had downloaded. Elena explained that her small restaurant already manages shifts manually and has a payment system with a calendar feature that they don't use. She declined the offer due to cost and requested not to be contacted again.",
+   "sentiment": "negative",
+   "customer_interest": 10,
+   "objections": [
+    "They signed a two-year contract for their payment system that has a calendar feature.",
+    "$40 is a lot for something I don't need."
+   ],
+   "next_steps": [],
+   "close_likelihood": 0
+  },
+  "turns": [
+   {
+    "speaker": "Rep",
+    "text": "Hello, this is Marcus from Fernway Scheduling. May I speak with Elena?",
+    "start": 0.0
+   },
+   {
+    "speaker": "Customer",
+    "text": "This is Elena. What is this about?",
+    "start": 6.14
+   },
+   {
+    "speaker": "Rep",
+    "text": "You downloaded our guide to staff scheduling last month, and I wanted to see if we could help your restaurant.",
+    "start": 10.1
+   },
+   {
+    "speaker": "Customer",
+    "text": "Oh. I was only reading it for ideas. We're a small place, just six people.",
+    "start": 17.38
+   },
+   {
+    "speaker": "Rep",
+    "text": "Got it? How do you plan the shifts at the moment?",
+    "start": 25.04
+   },
+   {
+    "speaker": "Customer",
+    "text": "It's a sheet of paper on the kitchen wall. It takes me five minutes a week and everybody knows where to look.",
+    "start": 29.64
+   },
+   {
+    "speaker": "Rep",
+    "text": "Some of our smaller customers like that staff can swap shifts on their phones. Would that be useful?",
+    "start": 37.1
+   },
+   {
+    "speaker": "Customer",
+    "text": "Not really. They just talk to each other. And we signed a two-year contract for our payment system that has a calendar in it, which we don't even use.",
+    "start": 44.44
+   },
+   {
+    "speaker": "Rep",
+    "text": "I see. Our smallest plan is $40 a month. Is cost part of it?",
+    "start": 55.38
+   },
+   {
+    "speaker": "Customer",
+    "text": "$40 is a lot for something I don't need. I'm not interested, sorry.",
+    "start": 62.74
+   },
+   {
+    "speaker": "Rep",
+    "text": "That's completely fair. Would it be alright if I checked back in six months?",
+    "start": 69.16
+   },
+   {
+    "speaker": "Customer",
+    "text": "No, please don't. Could you take me off your list?",
+    "start": 75.12
+   },
+   {
+    "speaker": "Rep",
+    "text": "Of course. I'll remove you today, and you won't hear from us again.",
+    "start": 80.6
+   },
+   {
+    "speaker": "Customer",
+    "text": "Thank you. I appreciate that. Goodbye.",
+    "start": 86.28
+   },
+   {
+    "speaker": "Rep",
+    "text": "Goodbye, Elena. Have a good service tonight.",
+    "start": 91.5
+   }
+  ],
+  "transcript": "Rep: Hello, this is Marcus from Fernway Scheduling. May I speak with Elena?\nCustomer: This is Elena. What is this about?\nRep: You downloaded our guide to staff scheduling last month, and I wanted to see if we could help your restaurant.\nCustomer: Oh. I was only reading it for ideas. We're a small place, just six people.\nRep: Got it? How do you plan the shifts at the moment?\nCustomer: It's a sheet of paper on the kitchen wall. It takes me five minutes a week and everybody knows where to look.\nRep: Some of our smaller customers like that staff can swap shifts on their phones. Would that be useful?\nCustomer: Not really. They just talk to each other. And we signed a two-year contract for our payment system that has a calendar in it, which we don't even use.\nRep: I see. Our smallest plan is $40 a month. Is cost part of it?\nCustomer: $40 is a lot for something I don't need. I'm not interested, sorry.\nRep: That's completely fair. Would it be alright if I checked back in six months?\nCustomer: No, please don't. Could you take me off your list?\nRep: Of course. I'll remove you today, and you won't hear from us again.\nCustomer: Thank you. I appreciate that. Goodbye.\nRep: Goodbye, Elena. Have a good service tonight.",
+  "duration_seconds": 96.5,
+  "took_seconds": 13.2,
+  "model": "ollama:qwen2.5:14b"
+ }
+}

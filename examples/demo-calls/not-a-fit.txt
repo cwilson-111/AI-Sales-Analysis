@@ -1,0 +1,15 @@
+Rep: Hello, this is Marcus from Fernway Scheduling. May I speak with Elena?
+Customer: This is Elena. What is this about?
+Rep: You downloaded our guide to staff scheduling last month, and I wanted to see if we could help your restaurant.
+Customer: Oh. I was only reading it for ideas. We're a small place, just six people.
+Rep: Got it. How do you plan the shifts at the moment?
+Customer: It's a sheet of paper on the kitchen wall. It takes me five minutes a week and everybody knows where to look.
+Rep: Some of our smaller customers like that staff can swap shifts on their phones. Would that be useful?
+Customer: Not really. They just talk to each other. And we signed a two year contract for our payment system that has a calendar in it, which we don't even use.
+Rep: I see. Our smallest plan is forty dollars a month. Is cost part of it?
+Customer: Forty dollars is a lot for something I don't need. I'm not interested, sorry.
+Rep: That's completely fair. Would it be all right if I checked back in six months?
+Customer: No, please don't. Could you take me off your list?
+Rep: Of course. I'll remove you today, and you won't hear from us again.
+Customer: Thank you. I appreciate that. Goodbye.
+Rep: Goodbye, Elena. Have a good service tonight.

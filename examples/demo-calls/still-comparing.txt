@@ -1,0 +1,16 @@
+Rep: Good afternoon, this is Marcus from Fernway Scheduling. Am I speaking with Tom?
+Customer: Yes, this is Tom. You're calling about the trial, right?
+Rep: I am. You've had it for two weeks now. How has it been going for the team?
+Customer: Mixed, honestly. The drivers like seeing their day on the phone. The dispatchers find the main screen a bit crowded.
+Rep: That's useful to know. There's a simpler view we can switch on. Would it help if I showed them how to use it?
+Customer: It might. But the bigger thing is that we're also looking at another company, and they came in about twenty percent cheaper.
+Rep: I understand. Do you know if their price includes the route planning? For most delivery companies that's where the savings come from.
+Customer: I don't think it does. I'd have to check. My boss is going to ask me about the cost either way.
+Rep: Would a one page comparison help you with that conversation?
+Customer: Yes, that would be helpful. I also need to know what happens to our data if we ever leave.
+Rep: You can export everything at any time, and I'll put that in writing for you.
+Customer: Okay. We won't decide before the budget meeting on the fifteenth, though.
+Rep: That's fine. How about I send the comparison tomorrow, and we talk again on the sixteenth?
+Customer: Send it over, and call me on the sixteenth. I can't promise anything yet.
+Rep: Understood. Thanks for being straight with me, Tom.
+Customer: No problem. Bye.
