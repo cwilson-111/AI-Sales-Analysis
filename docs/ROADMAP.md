@@ -112,13 +112,43 @@ the date and commit, and write down what was actually observed.
   (model load included) and the next run was still unfinished after more
   than 5 minutes each time (llama3.2: 13.5 s). Its pilot belongs on the RTX
   5070 PC.
-- Next, on the Windows PC: (1) the same public sample with qwen2.5:7b and
-  llama3.2 (`sca eval run --n 100 --analyzer ollama:qwen2.5:7b --analyzer
-  ollama:llama3.2`) to compare models on identical calls, and a 12 GB-sized
-  model; (2) export closed won/lost deals' call transcripts to
+- Windows PC, 2026-12-24 (RTX 5070, Ollama 0.40.25): 100 public synthetic phone
+  calls (50 won / 50 lost, seed 2026, Parquet revision `5ac9df0bebb7`, prompt
+  `e6200e1e088d`), 3 runs each, 1,800 runs, none failed. The Mac pilot used an
+  earlier dataset revision, so its row isn't a strict like-for-like.
+
+  | Model | Transcripts | AUC [95% CI] | Brier | ECE | Close changed between runs | Median (s) |
+  |---|---|---|---|---|---|---|
+  | qwen2.5:7b (service default) | plain | 0.77 [0.68, 0.85] | 0.239 | 0.160 | 20% | 1.2 |
+  | llama3.2 (3B) | plain | 0.70 [0.61, 0.80] | 0.227 | 0.135 | 12% | 0.7 |
+  | qwen2.5:14b | plain | 0.80 [0.71, 0.87] | 0.218 | 0.141 | 19% | 2.5 |
+  | qwen2.5:7b | labelled | 0.66 [0.57, 0.74] | 0.262 | 0.177 | 11% | 1.2 |
+  | llama3.2 (3B) | labelled | 0.71 [0.62, 0.80] | 0.219 | 0.106 | 6% | 0.7 |
+  | qwen2.5:14b | labelled | 0.85 [0.78, 0.92] | 0.205 | 0.200 | 11% | 2.6 |
+
+  Paired differences in AUC on the same calls (stratified bootstrap, 4000
+  resamples, not corrected for making nine comparisons):
+
+  | Comparison | Difference [95% CI] |
+  |---|---|
+  | 14b − 7b, plain | +0.03 [−0.07, 0.12] |
+  | 14b − llama3.2, plain | +0.09 [−0.03, 0.21] |
+  | 14b − 7b, labelled | +0.19 [0.12, 0.27] |
+  | 7b labelled − 7b plain | −0.11 [−0.19, −0.02] |
+  | 14b labelled − 14b plain | +0.06 [−0.01, 0.14] |
+
+- What it shows: on plain transcripts, which is what the service has today, no
+  model is measurably better than another, so the default stays qwen2.5:7b.
+  Labels made 7b worse; with labels 14b clearly beats 7b. No score is a
+  probability: 7b gave 83 of 100 plain calls a 30-50, and its 40-50 group was
+  won 72% of the time.
+- 7b changed its close likelihood on 20 of 100 identical plain transcripts, by
+  up to 20 points. Most changes were between run 1 and run 2 (18 calls; 5
+  between runs 2 and 3), which fits the prompt-cache effect above. So the model
+  alone can cause a 70-vs-85 kind of gap, though that call wasn't re-tested.
+- Next: export closed won/lost deals' call transcripts to
   `eval-data\deals.jsonl` (format in the README) and run `sca eval run --file
-  eval-data\deals.jsonl` with the same models, plus gpt-5-mini once P0-3 is
-  fixed; (3) `--format labelled` on the public sample for P1-2.
+  eval-data\deals.jsonl` with 7b and 14b, plus gpt-5-mini once P0-3 is fixed.
 - Verify: a results table in this file from real closed deals, with the model,
   number of calls, and scores.
 
@@ -127,6 +157,9 @@ the date and commit, and write down what was actually observed.
   objection. Add diarization (who spoke when) and label rep and customer.
 - Verify: on the sample call, objections are attributed to the customer only;
   compare P1-1's scores with and without labels.
+- 2026-12-24: compared on synthetic calls with perfect labels (P1-1). Labels
+  hurt qwen2.5:7b and may help qwen2.5:14b, so do this together with a move to
+  14b, not before. Real diarization makes mistakes, so expect less than this.
 
 **P1-3. Whisper model size** ⬜
 - `small` is the default. Compare `medium` and `large-v3` on a few real calls

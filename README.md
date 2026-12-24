@@ -241,6 +241,22 @@ reliability table and what's next are in
 Same call, three runs: close likelihood, interest and sentiment never
 changed; one call's wording did. Synthetic outcomes: see the caveat above.
 
+2026-12-24, Windows PC (RTX 5070), 100 synthetic phone calls, 3 runs each,
+with plain transcripts (what the service has) and speaker-labelled ones:
+
+| Model | Transcripts | AUC [95% CI] | Brier | ECE | Close changed between runs | Median (s) |
+|---|---|---|---|---|---|---|
+| qwen2.5:7b (service default) | plain | 0.77 [0.68, 0.85] | 0.239 | 0.160 | 20% | 1.2 |
+| llama3.2 (3B) | plain | 0.70 [0.61, 0.80] | 0.227 | 0.135 | 12% | 0.7 |
+| qwen2.5:14b | plain | 0.80 [0.71, 0.87] | 0.218 | 0.141 | 19% | 2.5 |
+| qwen2.5:7b | labelled | 0.66 [0.57, 0.74] | 0.262 | 0.177 | 11% | 1.2 |
+| llama3.2 (3B) | labelled | 0.71 [0.62, 0.80] | 0.219 | 0.106 | 6% | 0.7 |
+| qwen2.5:14b | labelled | 0.85 [0.78, 0.92] | 0.205 | 0.200 | 11% | 2.6 |
+
+On plain transcripts the differences between models are within noise. Labels
+hurt 7b; with them 14b is clearly ahead. None of the scores can be read as a
+percentage chance. Paired comparisons are in the roadmap.
+
 ## Tests
 
 ```powershell
