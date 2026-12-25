@@ -326,3 +326,19 @@ labels' own share (0.03) is within noise; most of the gain is the bigger model.
 .venv\Scripts\ruff.exe check src tests
 .venv\Scripts\mypy.exe
 ```
+
+GitHub runs the same checks on every push to `main`.
+
+`config/requirements.lock` holds the exact tested version and hash of every
+package (Windows, Python 3.13, tests included). To install only those:
+
+```powershell
+.venv\Scripts\python.exe -m pip install --require-hashes -r config\requirements.lock
+.venv\Scripts\python.exe -m pip install --no-deps --no-build-isolation -e .
+```
+
+To renew it, with [uv](https://docs.astral.sh/uv/), and then run the tests:
+
+```powershell
+"setuptools>=69" | uv pip compile pyproject.toml - --extra dev --python-version 3.13 --python-platform windows --generate-hashes --no-annotate --upgrade --custom-compile-command "see README.md, Tests" -o config\requirements.lock
+```

@@ -222,11 +222,13 @@ the date and commit, and write down what was actually observed.
   that the text is gone from the database files, not just hidden. The analysis,
   whose summary can also name customers, is kept.
 
-**P1-5. CI on GitHub** ⬜
-- No CI yet. Add a workflow for ruff, mypy and pytest on Windows.
+**P1-5. CI on GitHub** (written, not yet run on GitHub)
+- `.github/workflows/tests.yml`: ruff, mypy and pytest on Windows, from the lock file.
 - Verify: green run on a push; a deliberately failing test turns it red.
 
-**P1-6. Hash-locked dependencies** ⬜
+**P1-6. Hash-locked dependencies** ✅
+- Done: `config/requirements.lock`. A fresh venv installed with `--require-hashes`
+  passes all 112 tests; a changed hash is refused.
 - Pin every dependency with hashes (as Storage Scanner does), so an install
   can't silently pick up a changed package. Keep the `av<16` pin until
   faster-whisper supports PyAV 16+.
